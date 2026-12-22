@@ -58,6 +58,9 @@ export default function TrackingPage() {
   const selectedClub = bag.clubs.find((c) => c.id === selectedClubId);
   const stats = computeStats(session.shots);
   const clubHistory = getShotsForClub(selectedClubId);
+  const speedHistory = clubHistory.filter(
+    shot => shot.clubSpeedKmh != null || shot.ballSpeedKmh != null
+  );
   const rollingStats = computeStatsLastN(clubHistory);
 
   function handleAddShot() {
@@ -273,6 +276,28 @@ export default function TrackingPage() {
             Automatically applied to this club — no need to save manually.
           </p>
         </div>
+      )}
+
+      {speedHistory.length > 0 && (
+        <details className="card">
+          <summary className="cursor-pointer text-sm font-bold text-brand-cream">
+            Imported speeds (km/h)
+          </summary>
+          <div className="mt-2 max-h-60 overflow-auto">
+            <table className="w-full text-right text-xs text-brand-muted">
+              <thead><tr><th>Carry (m)</th><th>Club (km/h)</th><th>Ball (km/h)</th></tr></thead>
+              <tbody>
+                {speedHistory.reverse().map(shot => (
+                  <tr key={shot.id}>
+                    <td>{shot.carry}</td>
+                    <td>{shot.clubSpeedKmh ?? '—'}</td>
+                    <td>{shot.ballSpeedKmh ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       )}
 
       {/* Session Shot List */}

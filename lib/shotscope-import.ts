@@ -1,14 +1,20 @@
 'use client';
 
-import { Club, TrackedShot } from './types';
+import { Club, ShotMeasurements, TrackedShot } from './types';
 import { v4 as uuidv4 } from 'uuid';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 export interface ShotScopeShot {
   Club: string;
-  'Carry Distance (yds)': number;
-  'Total Distance (yds)': number;
+  'Carry Distance (m)'?: number;
+  'Carry Distance (yds)'?: number;
+  'Total Distance (m)'?: number;
+  'Total Distance (yds)'?: number;
+  'Club Speed (km/h)'?: number;
+  'Club Speed (mph)'?: number;
+  'Ball Speed (km/h)'?: number;
+  'Ball Speed (mph)'?: number;
   [key: string]: unknown;
 }
 
@@ -20,7 +26,7 @@ export interface ShotScopeExport {
 
 export interface ImportGroup {
   sourceClub: string;
-  shots: { carry: number; total: number }[];
+  shots: ShotMeasurements[];
   mappedClubId: string | null;
   suggestedClubId: string | null;
 }
@@ -89,9 +95,14 @@ export function parseShotScopeExport(json: ShotScopeExport, clubs: Club[]): Impo
     const sourceClub = shot.Club?.trim();
     if (!sourceClub) continue;
 
-    const carry = Math.round(shot['Carry Distance (yds)'] ?? 0);
-    const total = Math.round(shot['Total Distance (yds)'] ?? 0);
-    if (carry <= 0) continue;
+    // The dashboard exports metric values even under legacy yds/mph headers.
+    const carry = shot['Carry Distance (m)'] ?? shot['Carry Distance (yds)'];
+    const total = shot['Total Distance (m)'] ?? shot['Total Distance (yds)'];
+    if (carry == null || !Number.isFinite(carry) || Math.round(carry) <= 0 ||
+        total == null || !Number.isFinite(total)) continue;
+
+    const clubSpeedKmh = shot['Club Speed (km/h)'] ?? shot['Club Speed (mph)'];
+    const ballSpeedKmh = shot['Ball Speed (km/h)'] ?? shot['Ball Speed (mph)'];
 
     if (!groups.has(sourceClub.toLowerCase())) {
       const suggested = suggestClub(sourceClub, clubs);
@@ -103,7 +114,12 @@ export function parseShotScopeExport(json: ShotScopeExport, clubs: Club[]): Impo
       });
     }
 
-    groups.get(sourceClub.toLowerCase())!.shots.push({ carry, total });
+    groups.get(sourceClub.toLowerCase())!.shots.push({
+      carry: Math.round(carry),
+      total: Math.round(total),
+      ...(Number.isFinite(clubSpeedKmh) && { clubSpeedKmh }),
+      ...(Number.isFinite(ballSpeedKmh) && { ballSpeedKmh }),
+    });
   }
 
   // Sort by average carry descending (longest club first)
@@ -142,8 +158,7 @@ export function buildImportSessions(groups: ImportGroup[]): Map<string, TrackedS
     for (const shot of group.shots) {
       existing.push({
         id: uuidv4(),
-        carry: shot.carry,
-        total: shot.total,
+        ...shot,
         timestamp: Date.now(),
       });
     }

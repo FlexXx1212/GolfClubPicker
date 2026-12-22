@@ -10,7 +10,7 @@ import {
   ReactNode,
 } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { TrackedShot, TrackingSession } from './types';
+import { ShotMeasurements, TrackedShot, TrackingSession } from './types';
 import { getSessionDate, computeStatsLastN } from './tracking-stats';
 import { v4 as uuidv4 } from 'uuid';
 import { db } from './firebase';
@@ -44,6 +44,8 @@ function sanitizeHistory(historyByClub: Record<string, TrackedShot[]>): Record<s
       )
       .map((shot) => ({
         id: shot.id,
+        ...(Number.isFinite(shot.clubSpeedKmh) && { clubSpeedKmh: shot.clubSpeedKmh }),
+        ...(Number.isFinite(shot.ballSpeedKmh) && { ballSpeedKmh: shot.ballSpeedKmh }),
         carry: Math.round(shot.carry),
         total: Math.round(shot.total),
         timestamp: Math.round(shot.timestamp),
@@ -77,7 +79,7 @@ interface TrackingContextValue {
   addShot: (carry: number, total: number) => void;
   removeShot: (shotId: string) => void;
   getShotsForClub: (clubId: string) => TrackedShot[];
-  addImportedShots: (clubId: string, shots: Array<{ carry: number; total: number }>) => void;
+  addImportedShots: (clubId: string, shots: ShotMeasurements[]) => void;
   removeShotFromClub: (clubId: string, shotId: string) => void;
   clearShots: () => void;
 }
@@ -222,10 +224,11 @@ export function TrackingProvider({ children }: { children: ReactNode }) {
     return stateRef.current.historyByClub[clubId] ?? [];
   }, []);
 
-  const addImportedShots = useCallback((clubId: string, shots: Array<{ carry: number; total: number }>) => {
+  const addImportedShots = useCallback((clubId: string, shots: ShotMeasurements[]) => {
     if (!clubId || shots.length === 0) return;
     const base = Date.now();
     const imported: TrackedShot[] = shots.map((shot, i) => ({
+      ...shot,
       id: uuidv4(),
       carry: Math.round(shot.carry),
       total: Math.round(shot.total),

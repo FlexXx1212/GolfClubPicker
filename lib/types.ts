@@ -38,10 +38,15 @@ export interface Recommendation {
 
 // ─── Shot Tracking ──────────────────────────────────────────────────────────
 
-export interface TrackedShot {
-  id: string;
+export interface ShotMeasurements {
   carry: number;
   total: number;
+  clubSpeedKmh?: number;
+  ballSpeedKmh?: number;
+}
+
+export interface TrackedShot extends ShotMeasurements {
+  id: string;
   timestamp: number;
 }
 
