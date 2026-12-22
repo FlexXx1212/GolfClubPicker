@@ -50,6 +50,10 @@ export default function ShotImportModal({ onClose, onImported }: Props) {
           return;
         }
         const parsed = parseShotScopeExport(json, bag.clubs);
+        if (!parsed.length) {
+          setError('No valid shots with carry and total distances found.');
+          return;
+        }
         setGroups(parsed);
         setDate(extractDate(json));
       } catch {
@@ -130,7 +134,7 @@ export default function ShotImportModal({ onClose, onImported }: Props) {
         {!groups && !done && (
           <div className="space-y-3">
             <p className="text-brand-muted text-sm">
-              Import a ShotScope JSON export. Distances will be converted from yards to meters.
+              Import a ShotScope JSON export. Distances are read as meters and speeds as km/h, even when labeled yds or mph.
             </p>
             <label className="flex flex-col items-center gap-2 py-8 border-2 border-dashed border-brand-muted/20 rounded-xl cursor-pointer hover:border-brand-neon/30 transition-colors">
               <Upload size={28} className="text-brand-muted" />
